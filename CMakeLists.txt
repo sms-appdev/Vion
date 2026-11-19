@@ -171,7 +171,7 @@ set(BOOST_MODULES_TO_FIND filesystem)
 
 # If build process isn't set to forcefully use system Boost
 macro(get_boost)
-	if(NOT VITA3K_FORCE_SYSTEM_BOOST)
+	if(NOT VITA3K_FORCE_SYSTEM_BOOST AND NOT IOS)
 		# find_package(Boost ...) setting
 		set(Boost_USE_STATIC_LIBS ON)
 
@@ -262,9 +262,9 @@ macro(get_boost)
 		endif()
 	else()
 		if(IOS)
-			set(Boost_ROOT "/usr/local")
-			set(Boost_INCLUDE_DIR "/usr/local/include")
-			set(Boost_LIBRARY_DIR "/usr/local/lib")
+			set(Boost_ROOT "$ENV{HOME}/.local")
+			set(Boost_INCLUDE_DIR "$ENV{HOME}/.local/include")
+			set(Boost_LIBRARY_DIR "$ENV{HOME}/.local/lib")
 		endif()
 
 		# Try to find Boost on the system and CMake's default paths

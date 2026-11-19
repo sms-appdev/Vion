@@ -156,3 +156,6 @@ Note: The CMake preset `linux-ninja-clang` makes use of the LLD linker, which wi
   ```
 
   If needed, CMake options `VITA3K_FORCE_CUSTOM_BOOST` and `VITA3K_FORCE_SYSTEM_BOOST` can be set to change the way the CMake project looks for Boost.
+
+# iOS
+```cmake . -G Xcode -DCMAKE_PREFIX_PATH="$HOME/.local" -DUNICORN_ARCH="arm" -DUNICORN_TCG_INTERPRETER=ON -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_ARCHITECTURES=arm64 -DVITA3K_FORCE_SYSTEM_BOOST=ON -DCAPSTONE_BUILD_MACOS_THIN=ON -DCMAKE_SYSTEM_PROCESSOR=arm64 -B build

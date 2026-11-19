@@ -92,5 +92,4 @@
 	url = https://github.com/jarrodnorwell/ffmpeg-core
 [submodule "external/unicorn"]
 	path = external/unicorn
-	url = https://github.com/jarrodnorwell/unicorn
-	branch = interp
+	url = https://github.com/justjake/unicorn

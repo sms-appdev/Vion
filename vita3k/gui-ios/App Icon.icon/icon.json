@@ -1,17 +1,15 @@
 {
   "fill" : {
-    "automatic-gradient" : "extended-srgb:0.00000,0.53333,1.00000,1.00000"
+    "automatic-gradient" : "srgb:0.00000,0.56863,1.00000,1.00000"
   },
   "groups" : [
     {
-      "blur-material" : 0.5,
       "layers" : [
         {
-          "hidden" : false,
-          "image-name" : "shippingbox.fill.png",
-          "name" : "shippingbox.fill",
+          "image-name" : "shippingbox.svg",
+          "name" : "shippingbox",
           "position" : {
-            "scale" : 1.1,
+            "scale" : 0.7,
             "translation-in-points" : [
               0,
               0
@@ -19,38 +17,13 @@
           }
         }
       ],
-      "lighting" : "individual",
       "shadow" : {
         "kind" : "neutral",
         "opacity" : 0.5
       },
       "translucency" : {
         "enabled" : true,
-        "value" : 0.5
-      }
-    },
-    {
-      "blend-mode" : "darken",
-      "layers" : [
-        {
-          "image-name" : "opticaldisc.fill.png",
-          "name" : "opticaldisc.fill"
-        }
-      ],
-      "position" : {
-        "scale" : 2,
-        "translation-in-points" : [
-          0,
-          0
-        ]
-      },
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.5
+        "value" : 0.3
       }
     }
   ],
