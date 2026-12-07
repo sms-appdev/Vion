@@ -166,6 +166,25 @@ class GamesController : UICollectionViewController {
         await dataSource.apply(snapshot)
     }
     
+    func presentInstallResult(_ installed: Bool) {
+        let alertController: UIAlertController = if installed {
+            UIAlertController(title: "Install Successful",
+                              message: "Successfully installed \(String(get_package_title()))",
+                              preferredStyle: .alert)
+        } else {
+            UIAlertController(title: "Install Unsuccessful",
+                              message: "Failed to install the package\n\nCheck the log file for more information",
+                              preferredStyle: .alert)
+        }
+        alertController.addAction(UIAlertAction(title: "Dismiss", style: .cancel) { action in
+            Task { @MainActor in
+                await self.populate()
+            }
+        })
+        alertController.preferredAction = alertController.actions.last
+        present(alertController, animated: true)
+    }
+
     func openDocumentPickerForInstall() {
         let documentPickerController: UIDocumentPickerViewController = UIDocumentPickerViewController(forOpeningContentTypes: [.item],
                                                                                                       asCopy: true)
@@ -223,23 +242,20 @@ extension GamesController {
                         install_package_with_zrif(path, zrif, { progress, result, context in
                             if let context, progress >= 100 {
                                 let gamesController: GamesController = Unmanaged<GamesController>.fromOpaque(context).takeUnretainedValue()
-                                
+
                                 Task { @MainActor in
-                                    let alertController: UIAlertController = UIAlertController(title: "Install Successful",
-                                                                                               message: "Successfully installed \(String(get_package_title()))",
-                                                                                               preferredStyle: .alert)
-                                    alertController.addAction(UIAlertAction(title: "Dismiss", style: .cancel) { action in
-                                        Task { @MainActor in
-                                            await gamesController.populate()
-                                        }
-                                    })
-                                    alertController.preferredAction = alertController.actions.last
-                                    gamesController.present(alertController, animated: true)
+                                    gamesController.presentInstallResult(result)
                                 }
                             }
                         }, Unmanaged.passUnretained(gamesController).toOpaque())
                     } else {
-                        // TODO: request user 
+                        Task { @MainActor in
+                            let alertController: UIAlertController = UIAlertController(title: "License Required",
+                                                                                       message: "Install this game's license (BIN, RIF or zRIF) first, then install the PKG again",
+                                                                                       preferredStyle: .alert)
+                            alertController.addAction(UIAlertAction(title: "Dismiss", style: .cancel))
+                            gamesController.present(alertController, animated: true)
+                        }
                     }
                 }, Unmanaged.passUnretained(self).toOpaque())
             }
@@ -276,18 +292,9 @@ extension GamesController {
                 install_archive(std.string(url.path), { progress, result, context in
                     if let context, progress >= 100 {
                         let gamesController: GamesController = Unmanaged<GamesController>.fromOpaque(context).takeUnretainedValue()
-                        
+
                         Task { @MainActor in
-                            let alertController: UIAlertController = UIAlertController(title: "Install Successful",
-                                                                                       message: "Successfully installed \(String(get_package_title()))",
-                                                                                       preferredStyle: .alert)
-                            alertController.addAction(UIAlertAction(title: "Dismiss", style: .cancel) { action in
-                                Task { @MainActor in
-                                    await gamesController.populate()
-                                }
-                            })
-                            alertController.preferredAction = alertController.actions.last
-                            gamesController.present(alertController, animated: true)
+                            gamesController.presentInstallResult(result)
                         }
                     }
                 }, Unmanaged.passUnretained(self).toOpaque())

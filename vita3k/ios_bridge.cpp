@@ -156,7 +156,7 @@ void initialize_folders(std::string document_directory) {
     const int argc = 1;
     char argv0[] = "Vion";
     char *argv[] = { argv0 };
-    if (auto exit_code = config::init_config(config, argc, argv, root_paths, root_paths.get_pref_path()); exit_code > ExitCode::Success)
+    if (auto exit_code = config::init_config(config, argc, argv, root_paths); exit_code > ExitCode::Success)
         printf("config init failed: %i\n", exit_code);
 
     if (!app::init(emuenv_state, config, root_paths))
@@ -185,7 +185,7 @@ void initialize_compatibility(std::string document_directory) {
 
 bool install_license(std::string path_or_zrif) {
     fs::path license_path{ path_or_zrif };
-    if (fs::exists(license_path); license_path.extension() == ".bin" || license_path.extension() == ".rif")
+    if (fs::exists(license_path) && (license_path.extension() == ".bin" || license_path.extension() == ".rif"))
         return copy_license(emuenv_state, license_path);
     else {
         return create_license(emuenv_state, path_or_zrif);
@@ -204,10 +204,13 @@ bool firmware_installed(void) {
 }
 
 PackageHeader get_package_header(std::string path, void *context) {
+    PackageHeader pkg_header{};
     FILE *file = fopen(path.c_str(), "rb");
+    if (!file)
+        return pkg_header;
 
-    PackageHeader pkg_header;
-    fread(&pkg_header, sizeof(PackageHeader), 1, file);
+    if (fread(&pkg_header, sizeof(PackageHeader), 1, file) != 1)
+        pkg_header = {};
     fclose(file);
 
     return pkg_header;
@@ -218,7 +221,11 @@ std::string get_package_title() {
 }
 
 void zrif_exists(std::string path, PackageHeader pkg_header, PackageZrifCallback callback, void *context) {
-    std::string title_id_str(pkg_header.content_id);
+    const std::string title_id_str(pkg_header.content_id, strnlen(pkg_header.content_id, sizeof(pkg_header.content_id)));
+    if (title_id_str.size() < 16) {
+        callback(path, "", false, context);
+        return;
+    }
     std::string title_id = title_id_str.substr(7, 9);
 
     fs::path work_path{ emuenv_state.pref_path / fmt::format("ux0/license/{}/{}.rif", title_id, pkg_header.content_id) };
@@ -243,12 +250,13 @@ void install_package_with_zrif(std::string path, std::string zrif, PackageProgre
 }
 
 void install_archive(std::string path, PackageProgressCallback callback, void* context) {
-    void(install_archive(emuenv_state, path, [callback, context](ArchiveContents contents) {
-        if (auto progress = contents.progress.value_or(0); progress < 100)
+    const auto contents = install_archive(emuenv_state, path, [callback, context](ArchiveContents state) {
+        if (auto progress = state.progress.value_or(0); progress < 100)
             callback(progress, false, context);
-    }));
-    
-    callback(100, true, context);
+    });
+
+    const bool installed = !contents.empty() && std::all_of(contents.begin(), contents.end(), [](const ContentInfo &info) { return info.state; });
+    callback(100, installed, context);
 }
 
 std::vector<ApplicationEntry> scan_and_get_apps(void) {
@@ -283,7 +291,7 @@ int64_t app_size(std::string path, std::string title_id) {
     if (fs::exists(ADDCONT_PATH) && !fs::is_empty(ADDCONT_PATH)) {
         app_size += get_recursive_directory_size(ADDCONT_PATH);
     }
-    return (uint32_t)app_size;
+    return static_cast<int64_t>(app_size);
 }
 
 void boot_game(std::string title_id, std::string fonts_directory, void *context, uint32_t width, uint32_t height) {

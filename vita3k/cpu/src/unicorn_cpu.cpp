@@ -27,8 +27,21 @@
 
 #include <util/string_utils.h>
 
+// Exported by the vendored Unicorn fork (external/unicorn) but not declared in its public headers.
+extern "C" uc_err uc_embedder_set_parallel_cpus(uc_engine *uc, bool enabled);
+
 constexpr bool TRACE_RETURN_VALUES = true;
 constexpr bool LOG_REGISTERS = false;
+
+// R0-R12 are contiguous in uc_arm_reg, but R0 + 13 is S0, not SP.
+static int to_uc_reg(uint8_t idx) {
+    switch (idx) {
+    case 13: return UC_ARM_REG_SP;
+    case 14: return UC_ARM_REG_LR;
+    case 15: return UC_ARM_REG_PC;
+    default: return UC_ARM_REG_R0 + idx;
+    }
+}
 
 static inline void func_trace(CPUState &state) {
     if (TRACE_RETURN_VALUES)
@@ -158,6 +171,11 @@ UnicornCPU::UnicornCPU(CPUState *state)
     assert(err == UC_ERR_OK);
 
     enable_vfp_fpu(uc.get());
+
+    // Each guest thread runs in its own engine on its own host thread over shared guest memory.
+    // Without CF_PARALLEL, LDREX/STREX compile to a non-atomic load/compare/store sequence.
+    err = uc_embedder_set_parallel_cpus(uc.get(), true);
+    assert(err == UC_ERR_OK);
 }
 
 int UnicornCPU::execute_instructions_no_check(int num) {
@@ -237,14 +255,14 @@ void UnicornCPU::stop() {
 
 uint32_t UnicornCPU::get_reg(uint8_t idx) {
     uint32_t value = 0;
-    const uc_err err = uc_reg_read(uc.get(), UC_ARM_REG_R0 + static_cast<int>(idx), &value);
+    const uc_err err = uc_reg_read(uc.get(), to_uc_reg(idx), &value);
     assert(err == UC_ERR_OK);
 
     return value;
 }
 
 void UnicornCPU::set_reg(uint8_t idx, uint32_t val) {
-    const uc_err err = uc_reg_write(uc.get(), UC_ARM_REG_R0 + static_cast<int>(idx), &val);
+    const uc_err err = uc_reg_write(uc.get(), to_uc_reg(idx), &val);
     assert(err == UC_ERR_OK);
 }
 
@@ -384,7 +402,7 @@ void UnicornCPU::load_context(const CPUContext &ctx) {
     // set_cpsr(ctx.cpsr);
     // set_fpscr(ctx.fpscr);
 
-    for (size_t i = 0; i < 16; i++) {
+    for (size_t i = 0; i < 13; i++) {
         set_reg(i, ctx.cpu_registers[i]);
     }
     set_sp(ctx.get_sp());

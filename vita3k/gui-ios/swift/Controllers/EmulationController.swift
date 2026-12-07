@@ -20,10 +20,7 @@ enum PSVButton : Int32 {
     
     case l1 = 9,
          r1 = 10
-    
-    case l2 = -4
-    case r2 = -5
-    
+
     case up = 11,
          down = 12,
          left = 13,
@@ -32,6 +29,12 @@ enum PSVButton : Int32 {
     var int32: Int32 {
         rawValue
     }
+}
+
+// Matches SDL_GamepadAxis
+enum PSVAxis : Int32 {
+    case leftTrigger = 4,
+         rightTrigger = 5
 }
 
 class EmulationController : UIViewController {
@@ -285,9 +288,9 @@ class EmulationController : UIViewController {
         
         let l2Configuration: UIButton.Configuration = .configuration(.large, .capsule, nil, "L2")
         l2Button = .button(with: l2Configuration, actions: ({ _ in
-            drag_down(PSVButton.l2.int32, Int16.max)
+            drag_down(PSVAxis.leftTrigger.rawValue, Int16.max)
         }, { _ in
-            drag_up(PSVButton.l2.int32)
+            drag_up(PSVAxis.leftTrigger.rawValue)
         }))
         guard let l2Button else {
             return
@@ -307,9 +310,9 @@ class EmulationController : UIViewController {
         
         let r2Configuration: UIButton.Configuration = .configuration(.large, .capsule, nil, "R2")
         r2Button = .button(with: r2Configuration, actions: ({ _ in
-            drag_down(PSVButton.r2.int32, Int16.max)
+            drag_down(PSVAxis.rightTrigger.rawValue, Int16.max)
         }, { _ in
-            drag_up(PSVButton.r2.int32)
+            drag_up(PSVAxis.rightTrigger.rawValue)
         }))
         guard let r2Button else {
             return
@@ -767,12 +770,18 @@ class EmulationController : UIViewController {
         
         let vitaX = point.x * metalView.contentScaleFactor
         let vitaY = point.y * metalView.contentScaleFactor
-        
-        update_touch_position(Float(vitaX), Float(vitaY), true, true)
+
+        // Front touchscreen only; the right flag drives the rear touchpad.
+        update_touch_position(Float(vitaX), Float(vitaY), true, false)
     }
-    
+
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesEnded(touches, with: event)
+        update_touch_position(0, 0, false, false)
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesCancelled(touches, with: event)
         update_touch_position(0, 0, false, false)
     }
     
@@ -786,7 +795,7 @@ class EmulationController : UIViewController {
         
         let vitaX = point.x * metalView.contentScaleFactor
         let vitaY = point.y * metalView.contentScaleFactor
-        
-        update_touch_position(Float(vitaX), Float(vitaY), true, true)
+
+        update_touch_position(Float(vitaX), Float(vitaY), true, false)
     }
 }

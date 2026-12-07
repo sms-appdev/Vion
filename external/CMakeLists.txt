@@ -133,8 +133,9 @@ add_subdirectory(dynarmic)
 
 if(APPLE AND IOS)
 	set(BUILD_SHARED_LIBS OFF)
-	set(UNICORN_ARCH "arm")
-	set(UNICORN_INTERPRETER ON)
+	set(UNICORN_ARCH "arm" CACHE STRING "Enabled unicorn architectures")
+	# Stock iOS forbids writable+executable memory, so Unicorn must use the TCG interpreter unless JIT is available.
+	set(UNICORN_TCG_INTERPRETER ON CACHE BOOL "Use QEMU TCI instead of the host JIT")
 	add_subdirectory(unicorn EXCLUDE_FROM_ALL)
 endif()
 
@@ -286,6 +287,11 @@ else()
 	add_subdirectory(ffmpeg)
 endif()
 
+# Homebrew and system OpenSSL are macOS builds and cannot be linked into an iOS app.
+if(IOS)
+	set(FORCE_BUILD_OPENSSL_MAC ON)
+endif()
+
 if(APPLE OR NOT FORCE_BUILD_OPENSSL_MAC)
 	execute_process(
 		COMMAND brew --prefix openssl
@@ -339,9 +345,9 @@ if(NOT OPENSSL_FOUND OR FORCE_BUILD_OPENSSL_MAC)
 			if (ARCHITECTURE STREQUAL "x86_64" OR ARCHITECTURE STREQUAL "arm64")
 				if(APPLE AND IOS)
 					if(${CMAKE_OSX_SYSROOT} STREQUAL "iphoneos" OR ${CMAKE_OSX_SYSROOT} MATCHES "iPhoneOS")
-						execute_process(COMMAND perl Configure ios64-xcrun -miphoneos-version-min=18.0 WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/external/openssl")
+						execute_process(COMMAND perl Configure ios64-xcrun -miphoneos-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET} WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/external/openssl")
 					else()
-						execute_process(COMMAND perl Configure iossimulator-xcrun -miphonesimulator-version-min=18.0 WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/external/openssl")
+						execute_process(COMMAND perl Configure iossimulator-xcrun -miphonesimulator-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET} WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/external/openssl")
 					endif()
 				else()
 					execute_process(COMMAND perl Configure darwin64-${ARCHITECTURE} -mmacosx-version-min=11 WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/external/openssl")
