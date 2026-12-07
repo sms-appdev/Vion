@@ -52,7 +52,9 @@ jobs:
         run: |
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
           IOS_FLAGS="-target arm64-apple-ios16.0 -isysroot $SDK"
-          ./bootstrap.sh
+          # The bundled Boost scripts are not marked executable (the desktop CMake build does the same).
+          chmod +x tools/build/src/engine/build.sh
+          sh bootstrap.sh
           ./b2 -j"$(sysctl -n hw.ncpu)" --with-filesystem --with-atomic \
             architecture=arm address-model=64 \
             link=static variant=release threading=multi cxxstd=20 \
